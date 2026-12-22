@@ -10,6 +10,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -60,6 +61,7 @@ public class StudentController {
 
     @Operation(summary = "Tələbəni sil",
             description = "Kurslar qalır. 404 (ERR-2000): tələbə tapılmadı")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
@@ -76,6 +78,7 @@ public class StudentController {
 
     @Operation(summary = "Tələbəni kursdan çıxar",
             description = "404 (ERR-2000): tələbə tapılmadı; 404 (ERR-2100): kurs tapılmadı; 409 (ERR-2002): tələbə bu kursa yazılmayıb")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{studentId}/courses/{courseId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void unenroll(@PathVariable Long studentId, @PathVariable Long courseId) {
