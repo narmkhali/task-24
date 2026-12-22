@@ -15,6 +15,8 @@ import io.swagger.v3.oas.models.media.StringSchema;
 import io.swagger.v3.oas.models.parameters.HeaderParameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
+import io.swagger.v3.oas.models.security.SecurityRequirement;
+import io.swagger.v3.oas.models.security.SecurityScheme;
 import org.springdoc.core.customizers.OpenApiCustomizer;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -27,12 +29,20 @@ public class OpenApiConfig {
 
     private static final String JSON = org.springframework.http.MediaType.APPLICATION_JSON_VALUE;
 
+    private static final String BEARER_AUTH = "bearerAuth";
+
     @Bean
     public OpenAPI schoolOpenApi() {
-        return new OpenAPI().info(new Info()
-                .title("School API")
-                .version("1.0")
-                .description("Tələbə, kurs, departament, işçi, müəllif, kitab və user API-si.\n\n" + errorCodeTable()));
+        return new OpenAPI()
+                .components(new Components().addSecuritySchemes(BEARER_AUTH, new SecurityScheme()
+                        .type(SecurityScheme.Type.HTTP)
+                        .scheme("bearer")
+                        .bearerFormat("JWT")))
+                .addSecurityItem(new SecurityRequirement().addList(BEARER_AUTH))
+                .info(new Info()
+                        .title("School API")
+                        .version("1.0")
+                        .description("Tələbə, kurs, departament, işçi, müəllif, kitab və user API-si.\n\n" + errorCodeTable()));
     }
 
     @Bean
@@ -73,6 +83,16 @@ public class OpenApiConfig {
                 .addApiResponse("404", errorResponse("Tapılmadı"))
                 .addApiResponse("409", errorResponse("Biznes qaydası və ya məlumat konflikti"))
                 .addApiResponse("500", errorResponse("Gözlənilməz xəta"));
+        if (isProtected(operation)) {
+            operation.getResponses()
+                    .addApiResponse("401", errorResponse("Token yoxdur və ya yararsızdır"))
+                    .addApiResponse("403", errorResponse("Rol çatmır və ya hesab söndürülüb"));
+        }
+    }
+
+    // Açıq endpoint-lərdə boş @SecurityRequirements() var, onda siyahı null yox, boş gəlir
+    private boolean isProtected(Operation operation) {
+        return operation.getSecurity() == null || !operation.getSecurity().isEmpty();
     }
 
     private ApiResponse errorResponse(String description) {

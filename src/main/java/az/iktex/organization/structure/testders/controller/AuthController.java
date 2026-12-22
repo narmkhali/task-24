@@ -11,6 +11,7 @@ import az.iktex.organization.structure.testders.security.AuthPrincipal;
 import az.iktex.organization.structure.testders.service.AuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -30,6 +31,7 @@ public class AuthController {
 
     @Operation(summary = "Qeydiyyat",
             description = "Hesab həmişə USER rolu ilə yaranır. 400 (ERR-1000): məlumatlar yanlışdır; 409 (ERR-2711): istifadəçi adı var; 409 (ERR-2712): email var")
+    @SecurityRequirements()
     @PostMapping("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public AccountResponse register(@Valid @RequestBody RegisterRequest request) {
@@ -38,6 +40,7 @@ public class AuthController {
 
     @Operation(summary = "Giriş",
             description = "login: username və ya email. 401 (ERR-2701): login və ya şifrə yanlışdır; 403 (ERR-2708): hesab söndürülüb; 423 (ERR-2709): hesab müvəqqəti bloklanıb")
+    @SecurityRequirements()
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest request) {
         return authService.login(request);
@@ -45,6 +48,7 @@ public class AuthController {
 
     @Operation(summary = "Token cütünü yenilə",
             description = "Köhnə cüt ləğv olunur. 401 (ERR-2702, 2703, 2704, 2705): token yararsızdır; 401 (ERR-2706): köhnə refresh təkrar göndərilib, bütün sessiyalar bağlanır")
+    @SecurityRequirements()
     @PostMapping("/refresh")
     public AuthResponse refresh(@Valid @RequestBody RefreshRequest request) {
         return authService.refresh(request);

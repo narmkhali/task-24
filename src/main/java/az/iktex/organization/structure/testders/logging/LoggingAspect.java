@@ -19,7 +19,8 @@ import java.util.regex.Pattern;
 @Component
 public class LoggingAspect {
 
-    private static final String MASK = "****";
+    private static final String MASK = "***";
+    // password, oldPassword, newPassword, accessToken, refreshToken və s.
     private static final Pattern SENSITIVE_NAME = Pattern.compile("(?i).*(password|secret|token).*");
     // record-un toString()-i: UserRequest[email=..., password=...]
     private static final Pattern SENSITIVE_FIELD = Pattern.compile("(?i)(\\w*(?:password|secret|token)\\w*)=[^,\\])]*");
