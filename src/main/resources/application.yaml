@@ -6,6 +6,9 @@ server:
 spring:
   application:
     name: test-demo-api
+  config:
+    # lokal sirlər .env faylındadır, fayl git-ə düşmür
+    import: optional:file:.env[.properties]
   messages:
     basename: i18n/messages
     encoding: UTF-8
@@ -39,6 +42,18 @@ spring:
     change-log: classpath:db/changelog/db.changelog-master.yaml
     contexts: dev
 
+app:
+  jwt:
+    secret: ${JWT_SECRET}   # Base64, ən azı 256 bit
+    issuer: school-api
+    access-token-ttl: 15m
+    refresh-token-ttl: 7d
+  security:
+    admin:
+      username: admin
+      email: admin@school.az
+      password: ${ADMIN_PASSWORD}
+
 springdoc:
   api-docs:
     path: /v3/api-docs
@@ -52,7 +67,7 @@ springdoc:
 
 logging:
   pattern:
-    level: "%5p [%X{traceId:-}]"
+    level: "%5p [%X{traceId:-}] [%X{username:-anonymous}]"
   file:
     name: logs/app.log
   level:
