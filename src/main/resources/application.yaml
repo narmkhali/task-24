@@ -6,6 +6,9 @@ server:
 spring:
   application:
     name: test-demo-api
+  config:
+    # lokal sirlər .env faylındadır, fayl git-ə düşmür
+    import: optional:file:.env[.properties]
   messages:
     basename: i18n/messages
     encoding: UTF-8
@@ -38,6 +41,13 @@ spring:
     enabled: true
     change-log: classpath:db/changelog/db.changelog-master.yaml
     contexts: dev
+
+app:
+  security:
+    admin:
+      username: admin
+      email: admin@school.az
+      password: ${ADMIN_PASSWORD}
 
 springdoc:
   api-docs:
