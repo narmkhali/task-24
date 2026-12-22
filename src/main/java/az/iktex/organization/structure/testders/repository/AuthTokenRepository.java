@@ -2,7 +2,9 @@ package az.iktex.organization.structure.testders.repository;
 
 import az.iktex.organization.structure.testders.entity.AuthToken;
 import az.iktex.organization.structure.testders.enums.TokenType;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -31,6 +33,14 @@ public interface AuthTokenRepository extends JpaRepository<AuthToken, Long> {
     List<AuthToken> findActive(@Param("accountId") Long accountId,
                                @Param("type") TokenType type,
                                @Param("now") Instant now);
+
+    // Eyni refresh token iki dəfə paralel gəlsə, ikinci sorğu birincinin bitməsini gözləyir
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from AuthToken t where t.jti = :jti")
+    Optional<AuthToken> findByJtiForUpdate(@Param("jti") String jti);
+
+    @Query("select min(t.issuedAt) from AuthToken t where t.sessionId = :sessionId")
+    Instant findLoginTime(@Param("sessionId") String sessionId);
 
     @Modifying
     @Query("delete from AuthToken t where t.expiresAt < :now")
