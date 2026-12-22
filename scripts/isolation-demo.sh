@@ -4,6 +4,20 @@
 API=${API:-http://localhost:8080/test-demo/api}
 DELAY=${DELAY:-4000}
 
+# Bu endpoint-lər yalnız ADMIN üçündür
+: "${ADMIN_PASSWORD:?ADMIN_PASSWORD verilməyib: ADMIN_PASSWORD=... bash scripts/isolation-demo.sh}"
+TOKEN=$(curl -s -X POST "$API/auth/login" -H "Content-Type: application/json" \
+  -d "{\"login\":\"${ADMIN_USERNAME:-admin}\",\"password\":\"$ADMIN_PASSWORD\"}" \
+  | sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')
+if [ -z "$TOKEN" ]; then
+  echo "Login alınmadı" >&2
+  exit 1
+fi
+
+curl() {
+  command curl -H "Authorization: Bearer $TOKEN" "$@"
+}
+
 DEPARTMENT=1
 EMPLOYEE=1
 COURSE=5        # capacity = 1

@@ -1,10 +1,12 @@
 package az.iktex.organization.structure.testders.security;
 
+import az.iktex.organization.structure.testders.enums.Role;
 import az.iktex.organization.structure.testders.security.jwt.JwtAuthenticationFilter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -23,6 +25,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    private static final String ADMIN = Role.ADMIN.name();
+    private static final String MANAGER = Role.MANAGER.name();
     private static final int BCRYPT_STRENGTH = 12;
 
     private static final String[] PUBLIC_URLS = {
@@ -49,6 +53,17 @@ public class SecurityConfig {
                         .accessDeniedHandler(accessDeniedHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(PUBLIC_URLS).permitAll()
+                        .requestMatchers("/api/admin/**").hasRole(ADMIN)
+                        // 2-ci tapşırığın demo endpoint-ləri məlumatı dəyişir, ona görə yalnız ADMIN
+                        .requestMatchers("/api/cache/**", "/api/isolation/**", "/api/tx-demo/**").hasRole(ADMIN)
+                        .requestMatchers("/api/auth/**").authenticated()
+                        .requestMatchers(HttpMethod.DELETE, "/api/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/users/**").hasAnyRole(ADMIN, MANAGER)
+                        .requestMatchers("/api/users/**").hasRole(ADMIN)
+                        .requestMatchers(HttpMethod.GET, "/api/**").authenticated()
+                        .requestMatchers("/api/departments/**", "/api/employees/**").hasRole(ADMIN)
+                        .requestMatchers("/api/students/**", "/api/courses/**", "/api/authors/**", "/api/books/**")
+                        .hasAnyRole(ADMIN, MANAGER)
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class);
         return http.build();

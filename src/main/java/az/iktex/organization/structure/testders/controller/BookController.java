@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.math.BigDecimal;
@@ -59,6 +60,7 @@ public class BookController {
 
     @Operation(summary = "Kitabı sil",
             description = "Müəlliflər qalır. 404 (ERR-2500): kitab tapılmadı")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
@@ -75,6 +77,7 @@ public class BookController {
 
     @Operation(summary = "Müəllifi kitabdan ayır",
             description = "404 (ERR-2503): bu müəllif kitaba bağlı deyil")
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{bookId}/authors/{authorId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void removeAuthor(@PathVariable Long bookId, @PathVariable Long authorId) {
