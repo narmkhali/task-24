@@ -62,7 +62,13 @@ public enum ErrorCode {
     USER_PASSPORT_EXISTS("ERR-2603", "error.user.passportExists", HttpStatus.CONFLICT),
     PASSPORT_NOT_FOUND("ERR-2604", "error.passport.notFound", HttpStatus.NOT_FOUND),
     PASSPORT_SERIAL_EXISTS("ERR-2605", "error.passport.serialExists", HttpStatus.CONFLICT),
-    GENDER_CODE_INVALID("ERR-2606", "error.user.genderCode", HttpStatus.BAD_REQUEST);
+    GENDER_CODE_INVALID("ERR-2606", "error.user.genderCode", HttpStatus.BAD_REQUEST),
+
+    // ===== Auth / Account: 2700-2799 =====
+    ACCOUNT_NOT_FOUND("ERR-2710", "error.account.notFound", HttpStatus.NOT_FOUND),
+    ACCOUNT_USERNAME_EXISTS("ERR-2711", "error.account.usernameExists", HttpStatus.CONFLICT),
+    ACCOUNT_EMAIL_EXISTS("ERR-2712", "error.account.emailExists", HttpStatus.CONFLICT),
+    ROLE_CODE_INVALID("ERR-2717", "error.account.roleCode", HttpStatus.BAD_REQUEST);
 
     private final String code;
     private final String messageKey;
