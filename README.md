@@ -13,6 +13,15 @@ docker compose up -d
 
 Windows-da `gradlew.bat bootRun`.
 
+Əvvəlcə iki mühit dəyişəni verilməlidir, onlarsız tətbiq açılmır:
+
+| Dəyişən | Nədir |
+|---|---|
+| `JWT_SECRET` | Token imzası üçün açar, Base64, ən azı 32 bayt: `openssl rand -base64 32` |
+| `ADMIN_PASSWORD` | İlk açılışda yaranan `admin` hesabının şifrəsi |
+
+Ən asan yol: `.env.example` faylını `.env` adı ilə kopyalayıb dəyərləri yazmaq. `.env` git-ə düşmür, real dəyərləri repoya yazmayın.
+
 Ünvan: `http://localhost:8080/test-demo`
 
 Baza 1-ci tapşırıqdan qalıbsa, əvvəlcə onu silin: `docker compose down -v`. Cədvəlləri və nümunə məlumatı Liquibase yaradır.
@@ -167,6 +176,7 @@ Dil `?lang=` parametri və ya `Accept-Language` header-i ilə seçilir: `az`/`az
 | Author | ERR-2400 - 2499 |
 | Book | ERR-2500 - 2599 |
 | User / Passport | ERR-2600 - 2699 |
+| Auth / Account | ERR-2700 - 2799 |
 
 Yeni xəta əlavə edəndə: enum-da həmin modulun növbəti nömrəsi, sonra üç bundle faylının hamısında açar. `MessageBundleTest` açarların tam olduğunu yoxlayır. Kodların tam siyahısı Swagger-in əsas səhifəsindədir.
 
@@ -175,15 +185,59 @@ Yeni xəta əlavə edəndə: enum-da həmin modulun növbəti nömrəsi, sonra �
 Hər sorğu `X-Trace-Id` alır: header-də göndərilibsə (8-64 simvol, hərf, rəqəm, tire) o, yoxdursa yeni UUID. Eyni id cavab header-ində, xəta cavabında və bütün log sətirlərində olur.
 
 ```
-curl -H "X-Trace-Id: test-12345" -H "Accept-Language: eng" http://localhost:8080/test-demo/api/students/99999
+curl -H "Authorization: Bearer <token>" -H "X-Trace-Id: test-12345" -H "Accept-Language: eng" http://localhost:8080/test-demo/api/students/99999
 grep test-12345 logs/app.log
 ```
 
-`LoggingAspect` controller metodlarını INFO, service metodlarını DEBUG səviyyəsində loglayır: `-->` giriş, `<--` çıxış, `<x-` xəta. Adında password, secret və ya token olan dəyərlər `****` kimi yazılır.
+`LoggingAspect` controller metodlarını INFO, service metodlarını DEBUG səviyyəsində loglayır: `-->` giriş, `<--` çıxış, `<x-` xəta. Adında password, secret və ya token olan dəyərlər `***` kimi yazılır. Hər sətirdə istifadəçi adı da var: `[admin]` və ya `[anonymous]`.
 
 ## Swagger
 
 http://localhost:8080/test-demo/swagger-ui.html
+
+`/api/auth/login` ilə token alın, **Authorize** düyməsinə basıb `accessToken`-i yapışdırın.
+
+## Təhlükəsizlik
+
+### Rollar
+
+| Endpoint | GET | POST / PUT / PATCH | DELETE |
+|---|---|---|---|
+| register, login, refresh, Swagger | hamı | hamı | - |
+| students, courses, authors, books | daxil olmuş hər kəs | ADMIN, MANAGER | ADMIN |
+| departments, employees | daxil olmuş hər kəs | ADMIN | ADMIN |
+| users | ADMIN, MANAGER | ADMIN | ADMIN |
+| admin, cache, isolation, tx-demo | ADMIN | ADMIN | ADMIN |
+
+Qeydiyyat həmişə USER rolu verir. Rolu yalnız admin dəyişir.
+
+### Auth endpoint-ləri
+
+| Metod | URL | Təsvir |
+|---|---|---|
+| POST | `/api/auth/register` | Qeydiyyat |
+| POST | `/api/auth/login` | Giriş (username və ya email) |
+| POST | `/api/auth/refresh` | Yeni token cütü, köhnəsi ləğv olunur |
+| POST | `/api/auth/logout` | Cari sessiyadan çıxış |
+| POST | `/api/auth/logout-all` | Bütün sessiyalardan çıxış |
+| GET | `/api/auth/me` | Cari hesab |
+| GET | `/api/auth/sessions` | Aktiv sessiyalar |
+| DELETE | `/api/auth/sessions/{sessionId}` | Bir sessiyanı bağla |
+| PUT | `/api/auth/password` | Şifrəni dəyiş, bütün tokenlər ləğv olunur |
+| GET | `/api/admin/accounts?role=...` | Hesablar |
+| PATCH | `/api/admin/accounts/{id}/role` | Rolu dəyiş |
+| PATCH | `/api/admin/accounts/{id}/disable`, `/enable` | Söndür / aktiv et |
+| POST | `/api/admin/accounts/{id}/revoke-tokens` | Hesabın tokenlərini ləğv et |
+
+### Tokenlər necə idarə olunur
+
+Access token 15 dəqiqə, refresh token 7 gün etibarlıdır. Hər verilən tokenin `jti`-si `auth_tokens`-ə yazılır, tokenin özü saxlanmır. Token ləğv olunanda `jti` `token_blacklist`-ə düşür və filter hər sorğuda bunu yoxlayır. Müddəti keçmiş sətirləri `TokenCleanupJob` hər saat silir.
+
+Refresh zamanı köhnə cüt ləğv olunur. Köhnə refresh token yenidən gəlsə, deməli onu başqası da əldə edib: hesabın bütün tokenləri bağlanır və ERR-2706 qayıdır.
+
+5 ardıcıl uğursuz girişdən sonra hesab 15 dəqiqə bloklanır (423, ERR-2709).
+
+**Blacklist cache.** `isBlacklisted` nəticəsi Caffeine-də 1 dəqiqə saxlanır, logout-da həmin açar dərhal yenilənir. "Blacklist-də yoxdur" cavabını uzun saxlamaq təhlükəlidir: tətbiqin iki nüsxəsi varsa və logout birində olubsa, o biri nüsxə cache-dəki köhnə cavaba görə ləğv edilmiş tokeni TTL bitənə qədər qəbul edəcək. "Blacklist-dədir" cavabı isə dəyişmir, onu saxlamaq təhlükəsizdir.
 
 ## Liquibase
 
@@ -239,10 +293,10 @@ Limit yoxlaması üçün `POST /api/employees/4/transfer`: maaş 9500-dür, 15% 
 ## Isolation
 
 ```
-bash scripts/isolation-demo.sh
+ADMIN_PASSWORD=... bash scripts/isolation-demo.sh
 ```
 
-Windows-da Git Bash-da işlədilir. Skript hər ssenarini əvvəl zəif, sonra güclü səviyyədə paralel sorğularla göstərir. Gözləmə müddəti: `DELAY=8000 bash scripts/isolation-demo.sh`.
+Windows-da Git Bash-da işlədilir. Skript hər ssenarini əvvəl zəif, sonra güclü səviyyədə paralel sorğularla göstərir. Gözləmə müddəti: `DELAY=8000 ADMIN_PASSWORD=... bash scripts/isolation-demo.sh`.
 
 | Ssenari | Zəif səviyyə | Güclü səviyyə |
 |---|---|---|
